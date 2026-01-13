@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<!--
+  MRT Boarding Door Helper v3.1.0
+  Date: 2026-01-13
+
+  Changelog:
+  - v3.1.0 (2026-01-13): UX refinements
+    * Fixed direction pill text color (dark text on light accent in light mode)
+    * Direction pill border now matches selected line color
+    * Stations ordered by actual train route sequence (not alphabetical)
+    * Transfer doors now use blue pill style (same as escalator/lift)
+    * Compact inline results layout to minimize scrolling
+
+  - v3.0.0 (2026-01-13): Compact tap-based redesign
+  - v2.1.0 (2026-01-13): Theme toggle & UX improvements
+  - v2.0.0 (2026-01-13): Complete UI overhaul
+  - v1.0.0 (2026-01-13): Initial release
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#ffffff" id="themeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>MRT Door Helper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --bg-primary: #f5f5f5;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e8eaed;
+      --text-primary: #1a1a1a;
+      --text-secondary: #5f6368;
+      --text-tertiary: #9aa0a6;
+      --border-color: #dadce0;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --accent: #1a73e8;
+      --accent-light: #e8f0fe;
+      --success: #34a853;
+      --success-light: #e6f4ea;
+      --warning-light: #fef7e0;
+
+      --line-NSL: #d42e12;
+      --line-EWL: #009645;
+      --line-CCL: #fa9e0d;
+      --line-TEL: #9d5b25;
+      --line-DTL: #005ec4;
+      --line-NEL: #9900aa;
+      --line-CGL: #009645;
+      --line-CEL: #fa9e0d;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-full: 9999px;
+      --transition: 150ms ease;
+
+      --line-color: var(--accent);
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #121212;
+      --bg-secondary: #1e1e1e;
+      --bg-tertiary: #2d2d2d;
+      --text-primary: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --text-tertiary: #6b7280;
+      --border-color: #3c4043;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+      --accent: #8ab4f8;
+      --accent-light: rgba(138,180,248,0.15);
+      --success: #81c995;
+      --success-light: rgba(129,201,149,0.15);
+      --warning-light: rgba(253,214,99,0.15);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-primary: #121212;
+        --bg-secondary: #1e1e1e;
+        --bg-tertiary: #2d2d2d;
+        --text-primary: #e8eaed;
+        --text-secondary: #9aa0a6;
+        --text-tertiary: #6b7280;
+        --border-color: #3c4043;
+        --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+        --accent: #8ab4f8;
+        --accent-light: rgba(138,180,248,0.15);
+        --success: #81c995;
+        --success-light: rgba(129,201,149,0.15);
+        --warning-light: rgba(253,214,99,0.15);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      height: 100dvh;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: var(--space-3);
+      padding-top: max(var(--space-3), env(safe-area-inset-top));
+      padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-3);
+      flex-shrink: 0;
+    }
+
+    .header__title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .theme-toggle {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: background var(--transition);
+      font-size: 0.875rem;
+    }
+
+    .theme-toggle:hover { background: var(--bg-tertiary); }
+    .theme-toggle:active { transform: scale(0.95); }
+
+    .theme-icon { display: none; }
+    [data-theme="dark"] .theme-icon--dark { display: block; }
+    [data-theme="light"] .theme-icon--light { display: block; }
+    :root:not([data-theme]) .theme-icon--light { display: block; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) .theme-icon--light { display: none; }
+      :root:not([data-theme]) .theme-icon--dark { display: block; }
+    }
+
+    /* Section labels */
+    .section-label {
+      font-size: 0.625rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-1);
+    }
+
+    /* Line grid */
+    .lines {
+      flex-shrink: 0;
+      margin-bottom: var(--space-2);
+    }
+
+    .line-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .line-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-1) var(--space-1);
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: inherit;
+      min-height: 44px;
+    }
+
+    .line-btn:hover { border-color: var(--line-color); }
+    .line-btn:active { transform: scale(0.97); }
+
+    .line-btn.selected {
+      background: var(--line-color);
+      border-color: var(--line-color);
+    }
+
+    .line-btn__code {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .line-btn.selected .line-btn__code { color: #fff; }
+
+    .line-btn__name {
+      font-size: 0.5rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .line-btn.selected .line-btn__name { color: rgba(255,255,255,0.85); }
+
+    /* Direction pills */
+    .directions {
+      flex-shrink: 0;
+      margin-bottom: var(--space-2);
+    }
+
+    .direction-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .direction-pill {
+      flex: 1;
+      padding: var(--space-2) var(--space-2);
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .direction-pill:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      color: var(--text-tertiary);
+    }
+
+    .direction-pill:not(:disabled):not(.selected):hover {
+      border-color: var(--line-color);
+      background: var(--bg-tertiary);
+    }
+
+    .direction-pill:not(:disabled):active { transform: scale(0.98); }
+
+    .direction-pill.selected {
+      background: var(--line-color);
+      border-color: var(--line-color);
+      color: #fff;
+    }
+
+    .swap-btn {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: all var(--transition);
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .swap-btn:hover { background: var(--bg-tertiary); border-color: var(--line-color); }
+    .swap-btn:active { transform: rotate(180deg); }
+    .swap-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Stations */
+    .stations {
+      flex-shrink: 0;
+      margin-bottom: var(--space-2);
+    }
+
+    .station-scroll {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 72px;
+      overflow-y: auto;
+      padding: 2px;
+      margin: -2px;
+    }
+
+    .station-chip {
+      padding: 6px 10px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: inherit;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .station-chip:hover {
+      border-color: var(--line-color);
+      background: var(--bg-tertiary);
+    }
+
+    .station-chip:active { transform: scale(0.97); }
+
+    .station-chip.selected {
+      background: var(--line-color);
+      border-color: var(--line-color);
+      color: #fff;
+    }
+
+    .station-placeholder {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      padding: var(--space-2);
+    }
+
+    /* Results area */
+    .results {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-3);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      margin-bottom: var(--space-3);
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .result-station {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+
+    .result-meta {
+      font-size: 0.625rem;
+      color: var(--text-tertiary);
+    }
+
+    /* Compact results grid */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2);
+    }
+
+    .result-section {
+      min-width: 0;
+    }
+
+    .result-section--full {
+      grid-column: 1 / -1;
+    }
+
+    .result-section__title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: var(--space-1);
+    }
+
+    .result-section__icon {
+      font-size: 0.75rem;
+    }
+
+    .doors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .door {
+      min-width: 32px;
+      height: 28px;
+      padding: 0 var(--space-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #fff;
+      border-radius: var(--radius-sm);
+      font-size: 0.8125rem;
+      font-weight: 700;
+    }
+
+    [data-theme="dark"] .door { color: #000; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .door { color: #000; }
+    }
+
+    .no-data {
+      font-size: 0.6875rem;
+      color: var(--text-tertiary);
+      font-style: italic;
+    }
+
+    .exits-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-top: var(--space-1);
+      padding: 2px 6px;
+      background: var(--success-light);
+      border-radius: var(--radius-sm);
+      font-size: 0.5625rem;
+      font-weight: 500;
+      color: var(--success);
+    }
+
+    .exits-badge--warn {
+      background: var(--warning-light);
+      color: var(--text-secondary);
+    }
+
+    /* Transfer inline */
+    .transfer-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+
+    .transfer-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.625rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .transfer-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    /* Placeholder */
+    .placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      color: var(--text-tertiary);
+    }
+
+    .placeholder__icon {
+      font-size: 1.5rem;
+      margin-bottom: var(--space-1);
+      opacity: 0.5;
+    }
+
+    .placeholder__text {
+      font-size: 0.75rem;
+    }
+
+    /* Missing data */
+    .missing {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+    }
+
+    .missing__icon {
+      width: 40px;
+      height: 40px;
+      background: var(--warning-light);
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      margin-bottom: var(--space-2);
+    }
+
+    .missing__title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      margin-bottom: var(--space-1);
+    }
+
+    .missing__text {
+      font-size: 0.6875rem;
+      color: var(--text-secondary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      padding: var(--space-2) var(--space-4);
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+      opacity: 0;
+      transition: all 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 1000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    *:focus { outline: none; }
+    *:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1 class="header__title">MRT Door Helper</h1>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <span class="theme-icon theme-icon--light">☀️</span>
+        <span class="theme-icon theme-icon--dark">🌙</span>
+      </button>
+    </header>
+
+    <div class="lines">
+      <div class="section-label">Line</div>
+      <div class="line-grid" id="lineGrid"></div>
+    </div>
+
+    <div class="directions">
+      <div class="section-label">Direction</div>
+      <div class="direction-row" id="directionRow">
+        <button class="direction-pill" disabled>Select a line</button>
+      </div>
+    </div>
+
+    <div class="stations">
+      <div class="section-label">Station</div>
+      <div class="station-scroll" id="stationScroll">
+        <div class="station-placeholder">Select line and direction</div>
+      </div>
+    </div>
+
+    <div class="results" id="results">
+      <div class="placeholder">
+        <div class="placeholder__icon">🚉</div>
+        <div class="placeholder__text">Tap line → direction → station</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script id="dataset" type="application/json">{"schema_version":"0.2","line_index":[],"guidance":[]}</script>
+
+  <script>
+    (function() {
+      'use strict';
+
+      let data = null;
+      const indices = {
+        byLine: new Map(),
+        directionsByLine: new Map(),
+        stationsByLineDirection: new Map(),
+        recordLookup: new Map()
+      };
+
+      const state = { line: null, direction: null, station: null, record: null };
+
+      const LINE_ORDER = ['NSL', 'EWL', 'CCL', 'TEL', 'DTL', 'NEL', 'CGL', 'CEL'];
+      const LINE_COLORS = {
+        NSL: '#d42e12', EWL: '#009645', CCL: '#fa9e0d', TEL: '#9d5b25',
+        DTL: '#005ec4', NEL: '#9900aa', CGL: '#009645', CEL: '#fa9e0d'
+      };
+
+      // Station order by line and direction (actual train route sequence)
+      const STATION_ORDER = {
+        'NSL||Marina South Pier': [
+          'jurong-east', 'bukit-batok', 'bukit-gombak', 'choa-chu-kang', 'yew-tee',
+          'kranji', 'marsiling', 'woodlands', 'admiralty', 'sembawang', 'canberra',
+          'yishun', 'khatib', 'yio-chu-kang', 'ang-mo-kio', 'bishan', 'braddell',
+          'toa-payoh', 'novena', 'newton', 'orchard', 'somerset', 'dhoby-ghaut',
+          'city-hall', 'raffles-place', 'marina-bay', 'marina-south-pier'
+        ],
+        'NSL||Jurong East': [
+          'marina-south-pier', 'marina-bay', 'raffles-place', 'city-hall', 'dhoby-ghaut',
+          'somerset', 'orchard', 'newton', 'novena', 'toa-payoh', 'braddell', 'bishan',
+          'ang-mo-kio', 'yio-chu-kang', 'khatib', 'yishun', 'canberra', 'sembawang',
+          'admiralty', 'woodlands', 'marsiling', 'kranji', 'yew-tee', 'choa-chu-kang',
+          'bukit-gombak', 'bukit-batok', 'jurong-east'
+        ],
+        'EWL||Tuas Link': [
+          'pasir-ris', 'tampines', 'simei', 'tanah-merah', 'bedok', 'kembangan',
+          'eunos', 'paya-lebar', 'aljunied', 'kallang', 'lavender', 'bugis',
+          'city-hall', 'raffles-place', 'tanjong-pagar', 'outram-park', 'tiong-bahru',
+          'redhill', 'queenstown', 'commonwealth', 'buona-vista', 'dover', 'clementi',
+          'jurong-east', 'chinese-garden', 'lakeside', 'boon-lay', 'pioneer',
+          'joo-koon', 'gul-circle', 'tuas-crescent', 'tuas-west-road', 'tuas-link'
+        ],
+        'EWL||Pasir Ris': [
+          'tuas-link', 'tuas-west-road', 'tuas-crescent', 'gul-circle', 'joo-koon',
+          'pioneer', 'boon-lay', 'lakeside', 'chinese-garden', 'jurong-east',
+          'clementi', 'dover', 'buona-vista', 'commonwealth', 'queenstown', 'redhill',
+          'tiong-bahru', 'outram-park', 'tanjong-pagar', 'raffles-place', 'city-hall',
+          'bugis', 'lavender', 'kallang', 'aljunied', 'paya-lebar', 'eunos',
+          'kembangan', 'bedok', 'tanah-merah', 'simei', 'tampines', 'pasir-ris'
+        ],
+        'CGL||Changi Airport': [
+          'tanah-merah', 'expo', 'changi-airport'
+        ],
+        'CGL||Tanah Merah': [
+          'changi-airport', 'expo', 'tanah-merah'
+        ],
+        'CCL||HarbourFront': [
+          'dhoby-ghaut', 'bras-basah', 'esplanade', 'promenade', 'nicoll-highway',
+          'stadium', 'mountbatten', 'dakota', 'paya-lebar', 'macpherson', 'tai-seng',
+          'bartley', 'serangoon', 'lorong-chuan', 'bishan', 'marymount', 'caldecott',
+          'botanic-gardens', 'farrer-road', 'holland-village', 'buona-vista', 'one-north',
+          'kent-ridge', 'haw-par-villa', 'pasir-panjang', 'labrador-park',
+          'telok-blangah', 'harbourfront'
+        ],
+        'CCL||Dhoby Ghaut': [
+          'harbourfront', 'telok-blangah', 'labrador-park', 'pasir-panjang',
+          'haw-par-villa', 'kent-ridge', 'one-north', 'buona-vista', 'holland-village',
+          'farrer-road', 'botanic-gardens', 'caldecott', 'marymount', 'bishan',
+          'lorong-chuan', 'serangoon', 'bartley', 'tai-seng', 'macpherson', 'paya-lebar',
+          'dakota', 'mountbatten', 'stadium', 'nicoll-highway', 'promenade',
+          'esplanade', 'bras-basah', 'dhoby-ghaut'
+        ],
+        'CEL||Marina Bay': [
+          'promenade', 'bayfront', 'marina-bay'
+        ],
+        'CEL||Promenade': [
+          'marina-bay', 'bayfront', 'promenade'
+        ],
+        'TEL||Bayshore': [
+          'woodlands-north', 'woodlands', 'woodlands-south', 'springleaf', 'lentor',
+          'mayflower', 'bright-hill', 'upper-thomson', 'caldecott', 'stevens',
+          'napier', 'orchard-boulevard', 'orchard', 'great-world', 'havelock',
+          'outram-park', 'maxwell', 'shenton-way', 'marina-bay', 'marina-south',
+          'gardens-by-the-bay', 'tanjong-rhu', 'katong-park', 'tanjong-katong',
+          'marine-parade', 'marine-terrace', 'siglap', 'bayshore'
+        ],
+        'TEL||Woodlands North': [
+          'bayshore', 'siglap', 'marine-terrace', 'marine-parade', 'tanjong-katong',
+          'katong-park', 'tanjong-rhu', 'gardens-by-the-bay', 'marina-south',
+          'marina-bay', 'shenton-way', 'maxwell', 'outram-park', 'havelock',
+          'great-world', 'orchard', 'orchard-boulevard', 'napier', 'stevens',
+          'caldecott', 'upper-thomson', 'bright-hill', 'mayflower', 'lentor',
+          'springleaf', 'woodlands-south', 'woodlands', 'woodlands-north'
+        ]
+      };
+
+      const $ = id => document.getElementById(id);
+      const el = {
+        lineGrid: $('lineGrid'),
+        directionRow: $('directionRow'),
+        stationScroll: $('stationScroll'),
+        results: $('results'),
+        toast: $('toast'),
+        themeToggle: $('themeToggle'),
+        themeColor: $('themeColor')
+      };
+
+      // Theme
+      function initTheme() {
+        const saved = localStorage.getItem('theme');
+        if (saved) {
+          document.documentElement.setAttribute('data-theme', saved);
+          updateThemeColor(saved);
+        }
+      }
+
+      function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        let newTheme = current === 'dark' ? 'light' : current === 'light' ? 'dark' : prefersDark ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateThemeColor(newTheme);
+      }
+
+      function updateThemeColor(theme) {
+        const isDark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        el.themeColor?.setAttribute('content', isDark ? '#121212' : '#f5f5f5');
+      }
+
+      // Data loading
+      async function loadData() {
+        const embedded = $('dataset');
+        if (embedded) {
+          const parsed = JSON.parse(embedded.textContent.trim());
+          if (parsed.guidance?.length > 0) { data = parsed; return; }
+        }
+        const response = await fetch('mrt_door_guidance_schema_v0_2.json');
+        if (!response.ok) throw new Error('Failed to fetch data');
+        data = await response.json();
+      }
+
+      function buildIndices() {
+        if (!data?.guidance) return;
+        const recordMap = new Map();
+
+        for (const rec of data.guidance) {
+          const { line_code, direction_towards, station_id } = rec;
+          const key = `${line_code}||${direction_towards}||${station_id}`;
+
+          if (recordMap.has(key)) {
+            const existing = recordMap.get(key);
+            const existingDate = existing.provenance?.source_date || '';
+            const newDate = rec.provenance?.source_date || '';
+            if (newDate <= existingDate) continue;
+          }
+          recordMap.set(key, rec);
+
+          if (!indices.directionsByLine.has(line_code)) indices.directionsByLine.set(line_code, new Set());
+          indices.directionsByLine.get(line_code).add(direction_towards);
+
+          const ldKey = `${line_code}||${direction_towards}`;
+          if (!indices.stationsByLineDirection.has(ldKey)) indices.stationsByLineDirection.set(ldKey, new Map());
+          indices.stationsByLineDirection.get(ldKey).set(station_id, rec.destination_station);
+        }
+
+        for (const [key, rec] of recordMap) {
+          indices.recordLookup.set(key, rec);
+          if (!indices.byLine.has(rec.line_code)) indices.byLine.set(rec.line_code, []);
+          indices.byLine.get(rec.line_code).push(rec);
+        }
+      }
+
+      function getOrderedStations(lineCode, direction) {
+        const ldKey = `${lineCode}||${direction}`;
+        const stations = indices.stationsByLineDirection.get(ldKey);
+        if (!stations) return [];
+
+        const orderKey = ldKey;
+        const order = STATION_ORDER[orderKey];
+
+        if (order) {
+          // Sort by predefined order
+          const entries = [...stations.entries()];
+          entries.sort((a, b) => {
+            const idxA = order.indexOf(a[0]);
+            const idxB = order.indexOf(b[0]);
+            // If not found in order, put at end
+            if (idxA === -1 && idxB === -1) return a[1].localeCompare(b[1]);
+            if (idxA === -1) return 1;
+            if (idxB === -1) return -1;
+            return idxA - idxB;
+          });
+          return entries;
+        }
+
+        // Fallback: alphabetical
+        return [...stations.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+      }
+
+      // Rendering
+      function renderLines() {
+        const lines = [...indices.byLine.keys()].sort((a, b) => {
+          const iA = LINE_ORDER.indexOf(a), iB = LINE_ORDER.indexOf(b);
+          if (iA === -1 && iB === -1) return a.localeCompare(b);
+          if (iA === -1) return 1;
+          if (iB === -1) return -1;
+          return iA - iB;
+        });
+
+        el.lineGrid.innerHTML = lines.map(code => {
+          const info = data.line_index?.find(l => l.line_code === code);
+          const name = info?.line_name || code;
+          const color = LINE_COLORS[code] || '#666';
+          return `<button class="line-btn" data-line="${code}" style="--line-color: ${color}">
+            <span class="line-btn__code">${code}</span>
+            <span class="line-btn__name">${name}</span>
+          </button>`;
+        }).join('');
+      }
+
+      function renderDirections(lineCode) {
+        const dirs = indices.directionsByLine.get(lineCode);
+        if (!dirs || dirs.size === 0) {
+          el.directionRow.innerHTML = '<button class="direction-pill" disabled>No directions</button>';
+          return;
+        }
+
+        const dirArray = [...dirs].sort();
+        let html = dirArray.map(dir => `<button class="direction-pill" data-direction="${dir}">→ ${dir}</button>`).join('');
+        if (dirArray.length > 1) html += '<button class="swap-btn" id="swapBtn" title="Swap">⇄</button>';
+        el.directionRow.innerHTML = html;
+
+        if (dirArray.length === 1) selectDirection(dirArray[0]);
+      }
+
+      function renderStations() {
+        if (!state.line || !state.direction) {
+          el.stationScroll.innerHTML = '<div class="station-placeholder">Select line and direction</div>';
+          return;
+        }
+
+        const stations = getOrderedStations(state.line, state.direction);
+
+        if (stations.length === 0) {
+          el.stationScroll.innerHTML = '<div class="station-placeholder">No stations available</div>';
+          return;
+        }
+
+        el.stationScroll.innerHTML = stations.map(([id, name]) =>
+          `<button class="station-chip${state.station?.id === id ? ' selected' : ''}" data-id="${id}" data-name="${name}">${name}</button>`
+        ).join('');
+      }
+
+      function renderResults() {
+        if (!state.station) {
+          el.results.innerHTML = `<div class="placeholder"><div class="placeholder__icon">🚉</div><div class="placeholder__text">Tap line → direction → station</div></div>`;
+          return;
+        }
+
+        if (!state.record) {
+          el.results.innerHTML = `<div class="missing">
+            <div class="missing__icon">📭</div>
+            <div class="missing__title">No data yet</div>
+            <div class="missing__text">${state.station.name} → ${state.direction}</div>
+          </div>`;
+          return;
+        }
+
+        const { facilities = [], transfers = [] } = state.record;
+        const escalators = facilities.filter(f => f.type === 'escalator');
+        const lifts = facilities.filter(f => f.type === 'lift');
+
+        let html = `<div class="result-header">
+          <span class="result-station">${state.station.name}</span>
+          <span class="result-meta">→ ${state.direction}</span>
+        </div>`;
+
+        html += '<div class="result-grid">';
+
+        // Escalator section
+        html += renderDoorSection('Escalator', '🚶', escalators, true);
+
+        // Lift section
+        html += renderDoorSection('Lift', '♿', lifts, false);
+
+        // Transfers section (full width if present)
+        if (transfers.length > 0) {
+          html += '<div class="result-section result-section--full">';
+          html += '<div class="result-section__title"><span class="result-section__icon">🔄</span>Transfers</div>';
+
+          for (const t of transfers) {
+            const doors = [...new Set(t.doors || [])].sort((a, b) => a - b);
+            const color = LINE_COLORS[t.towards] || '#666';
+            html += '<div class="transfer-row">';
+            html += `<span class="transfer-label"><span class="transfer-dot" style="background:${color}"></span>${t.towards}</span>`;
+            if (doors.length > 0) {
+              html += `<div class="doors">${doors.map(d => `<span class="door">${d}</span>`).join('')}</div>`;
+            } else {
+              html += '<span class="no-data">No data</span>';
+            }
+            html += '</div>';
+          }
+          html += '</div>';
+        }
+
+        html += '</div>';
+
+        el.results.innerHTML = html;
+      }
+
+      function renderDoorSection(title, icon, facilities, showExits) {
+        const allDoors = [], exitsCovered = [];
+        let exitsStatus = 'unavailable';
+
+        for (const f of facilities) {
+          if (f.doors?.length) allDoors.push(...f.doors);
+          if (f.exits_status === 'provided') exitsStatus = 'provided';
+          if (f.exits_covered?.length) exitsCovered.push(...f.exits_covered);
+        }
+
+        const uniqueDoors = [...new Set(allDoors)].sort((a, b) => a - b);
+        const uniqueExits = [...new Set(exitsCovered)].sort();
+
+        let html = `<div class="result-section">`;
+        html += `<div class="result-section__title"><span class="result-section__icon">${icon}</span>${title}</div>`;
+
+        if (uniqueDoors.length > 0) {
+          html += `<div class="doors">${uniqueDoors.map(d => `<span class="door">${d}</span>`).join('')}</div>`;
+        } else {
+          html += '<div class="no-data">No data</div>';
+        }
+
+        if (showExits) {
+          if (exitsStatus === 'provided' && uniqueExits.length > 0) {
+            html += `<div class="exits-badge">✓ Exits: ${uniqueExits.join(', ')}</div>`;
+          } else {
+            html += '<div class="exits-badge exits-badge--warn">Exits N/A</div>';
+          }
+        }
+
+        return html + '</div>';
+      }
+
+      // Selection handlers
+      function selectLine(lineCode) {
+        state.line = lineCode;
+        state.direction = null;
+        state.station = null;
+        state.record = null;
+
+        const color = LINE_COLORS[lineCode] || '#666';
+        document.documentElement.style.setProperty('--line-color', color);
+
+        el.lineGrid.querySelectorAll('.line-btn').forEach(btn => {
+          btn.classList.toggle('selected', btn.dataset.line === lineCode);
+        });
+
+        renderDirections(lineCode);
+        renderStations();
+        renderResults();
+      }
+
+      function selectDirection(direction, preserveStation = false) {
+        const previousStation = state.station;
+        state.direction = direction;
+
+        el.directionRow.querySelectorAll('.direction-pill').forEach(pill => {
+          pill.classList.toggle('selected', pill.dataset.direction === direction);
+        });
+
+        if (preserveStation && previousStation) {
+          const ldKey = `${state.line}||${direction}`;
+          const stations = indices.stationsByLineDirection.get(ldKey);
+          if (stations && stations.has(previousStation.id)) {
+            state.station = previousStation;
+            const key = `${state.line}||${direction}||${previousStation.id}`;
+            state.record = indices.recordLookup.get(key) || null;
+            renderStations();
+            renderResults();
+            return;
+          }
+        }
+
+        state.station = null;
+        state.record = null;
+        renderStations();
+        renderResults();
+      }
+
+      function swapDirection() {
+        if (!state.line) return;
+        const dirs = [...indices.directionsByLine.get(state.line)].sort();
+        if (dirs.length !== 2) return;
+        const idx = dirs.indexOf(state.direction);
+        selectDirection(dirs[idx === 0 ? 1 : 0], true);
+      }
+
+      function selectStation(id, name) {
+        state.station = { id, name };
+        const key = `${state.line}||${state.direction}||${id}`;
+        state.record = indices.recordLookup.get(key) || null;
+
+        el.stationScroll.querySelectorAll('.station-chip').forEach(chip => {
+          chip.classList.toggle('selected', chip.dataset.id === id);
+        });
+
+        renderResults();
+      }
+
+      // Event binding
+      function bindEvents() {
+        el.lineGrid.addEventListener('click', e => {
+          const btn = e.target.closest('.line-btn');
+          if (btn) selectLine(btn.dataset.line);
+        });
+
+        el.directionRow.addEventListener('click', e => {
+          const pill = e.target.closest('.direction-pill');
+          const swap = e.target.closest('.swap-btn');
+          if (swap) swapDirection();
+          else if (pill && !pill.disabled) selectDirection(pill.dataset.direction, true);
+        });
+
+        el.stationScroll.addEventListener('click', e => {
+          const chip = e.target.closest('.station-chip');
+          if (chip) selectStation(chip.dataset.id, chip.dataset.name);
+        });
+
+        el.themeToggle.addEventListener('click', toggleTheme);
+      }
+
+      // Init
+      async function init() {
+        try {
+          initTheme();
+          await loadData();
+          buildIndices();
+          renderLines();
+          bindEvents();
+        } catch (err) {
+          console.error('Init failed:', err);
+          el.results.innerHTML = '<div class="missing"><div class="missing__icon">⚠️</div><div class="missing__title">Failed to load</div><div class="missing__text">Please refresh</div></div>';
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
