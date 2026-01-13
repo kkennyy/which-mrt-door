@@ -23,7 +23,7 @@
   <meta name="theme-color" content="#ffffff" id="themeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>MRT Door Helper</title>
+  <title>Which MRT Door?</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -64,6 +64,13 @@
       --transition: 150ms ease;
 
       --line-color: var(--accent);
+
+      --fs-xxs: 0.625rem;
+      --fs-xs: 0.75rem;
+      --fs-sm: 0.875rem;
+      --fs-md: 1rem;
+      --fs-lg: 1.125rem;
+      --fs-xl: 1.5rem;
     }
 
     [data-theme="dark"] {
@@ -137,7 +144,7 @@
     }
 
     .header__title {
-      font-size: 1.125rem;
+      font-size: var(--fs-lg);
       font-weight: 700;
       letter-spacing: -0.01em;
     }
@@ -153,7 +160,7 @@
       border-radius: var(--radius-full);
       cursor: pointer;
       transition: background var(--transition);
-      font-size: 0.875rem;
+      font-size: var(--fs-sm);
     }
 
     .theme-toggle:hover { background: var(--bg-tertiary); }
@@ -171,7 +178,7 @@
 
     /* Section labels */
     .section-label {
-      font-size: 0.625rem;
+      font-size: var(--fs-xxs);
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -215,7 +222,7 @@
     }
 
     .line-btn__code {
-      font-size: 0.875rem;
+      font-size: var(--fs-sm);
       font-weight: 700;
       color: var(--text-primary);
     }
@@ -223,7 +230,7 @@
     .line-btn.selected .line-btn__code { color: #fff; }
 
     .line-btn__name {
-      font-size: 0.5rem;
+      font-size: var(--fs-xxs);
       font-weight: 500;
       color: var(--text-secondary);
     }
@@ -243,15 +250,16 @@
 
     .direction-pill {
       flex: 1;
-      padding: var(--space-2) var(--space-2);
+      padding: 6px var(--space-2);
       background: var(--bg-secondary);
       border: 2px solid var(--border-color);
       border-radius: var(--radius-full);
       cursor: pointer;
       transition: all var(--transition);
       font-family: inherit;
-      font-size: 0.75rem;
+      font-size: var(--fs-xs);
       font-weight: 500;
+      line-height: 1.2;
       color: var(--text-primary);
       text-align: center;
       white-space: nowrap;
@@ -278,43 +286,45 @@
       color: #fff;
     }
 
-    .swap-btn {
-      flex: 0 0 auto;
-      width: 36px;
-      height: 36px;
+    /* Stations */
+    .main-split {
+      flex: 1;
+      min-height: 0;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-secondary);
-      border: 2px solid var(--border-color);
-      border-radius: var(--radius-full);
-      cursor: pointer;
-      transition: all var(--transition);
-      font-size: 0.875rem;
-      color: var(--text-secondary);
+      flex-direction: row;
+      gap: var(--space-2);
     }
 
-    .swap-btn:hover { background: var(--bg-tertiary); border-color: var(--line-color); }
-    .swap-btn:active { transform: rotate(180deg); }
-    .swap-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    /* Stations */
     .stations {
-      flex-shrink: 0;
-      margin-bottom: var(--space-2);
+      flex: 0 0 clamp(160px, 38%, 300px);
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .results-panel {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
     }
 
     .station-scroll {
       display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      max-height: 72px;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
       padding: 2px;
       margin: -2px;
     }
 
     .station-chip {
+      flex: 0 0 auto;
+      width: 100%;
       padding: 6px 10px;
       background: var(--bg-secondary);
       border: 1px solid var(--border-color);
@@ -322,10 +332,13 @@
       cursor: pointer;
       transition: all var(--transition);
       font-family: inherit;
-      font-size: 0.6875rem;
+      font-size: var(--fs-xs);
       font-weight: 500;
       color: var(--text-primary);
+      text-align: left;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .station-chip:hover {
@@ -342,7 +355,8 @@
     }
 
     .station-placeholder {
-      font-size: 0.75rem;
+      flex: 0 0 auto;
+      font-size: var(--fs-xs);
       color: var(--text-tertiary);
       padding: var(--space-2);
     }
@@ -351,58 +365,42 @@
     .results {
       flex: 1;
       min-height: 0;
+      min-width: 0;
       overflow-y: auto;
       background: var(--bg-secondary);
       border-radius: var(--radius-lg);
       padding: var(--space-3);
     }
 
-    .result-header {
-      display: flex;
-      align-items: baseline;
-      gap: var(--space-2);
-      margin-bottom: var(--space-3);
-      padding-bottom: var(--space-2);
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .result-station {
-      font-size: 0.9375rem;
-      font-weight: 600;
-    }
-
-    .result-meta {
-      font-size: 0.625rem;
-      color: var(--text-tertiary);
+    @media (min-width: 900px) {
+      .app { max-width: 900px; }
+      .main-split { gap: var(--space-3); }
+      .stations { flex-basis: 320px; }
     }
 
     /* Compact results grid */
     .result-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: var(--space-2);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
     }
 
     .result-section {
       min-width: 0;
     }
 
-    .result-section--full {
-      grid-column: 1 / -1;
-    }
-
     .result-section__title {
       display: flex;
       align-items: center;
       gap: var(--space-1);
-      font-size: 0.6875rem;
+      font-size: var(--fs-xs);
       font-weight: 600;
       color: var(--text-secondary);
       margin-bottom: var(--space-1);
     }
 
     .result-section__icon {
-      font-size: 0.75rem;
+      font-size: var(--fs-xs);
     }
 
     .doors {
@@ -421,7 +419,7 @@
       background: var(--accent);
       color: #fff;
       border-radius: var(--radius-sm);
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       font-weight: 700;
     }
 
@@ -431,7 +429,7 @@
     }
 
     .no-data {
-      font-size: 0.6875rem;
+      font-size: var(--fs-xs);
       color: var(--text-tertiary);
       font-style: italic;
     }
@@ -444,7 +442,7 @@
       padding: 2px 6px;
       background: var(--success-light);
       border-radius: var(--radius-sm);
-      font-size: 0.5625rem;
+      font-size: var(--fs-xxs);
       font-weight: 500;
       color: var(--success);
     }
@@ -466,7 +464,7 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 0.625rem;
+      font-size: var(--fs-xs);
       font-weight: 600;
       color: var(--text-secondary);
       white-space: nowrap;
@@ -490,13 +488,13 @@
     }
 
     .placeholder__icon {
-      font-size: 1.5rem;
+      font-size: var(--fs-xl);
       margin-bottom: var(--space-1);
       opacity: 0.5;
     }
 
     .placeholder__text {
-      font-size: 0.75rem;
+      font-size: var(--fs-xs);
     }
 
     /* Missing data */
@@ -517,18 +515,18 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1rem;
+      font-size: var(--fs-md);
       margin-bottom: var(--space-2);
     }
 
     .missing__title {
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       font-weight: 600;
       margin-bottom: var(--space-1);
     }
 
     .missing__text {
-      font-size: 0.6875rem;
+      font-size: var(--fs-xs);
       color: var(--text-secondary);
     }
 
@@ -542,7 +540,7 @@
       background: var(--text-primary);
       color: var(--bg-primary);
       border-radius: var(--radius-full);
-      font-size: 0.75rem;
+      font-size: var(--fs-xs);
       font-weight: 500;
       box-shadow: var(--shadow-sm);
       opacity: 0;
@@ -562,7 +560,7 @@
 <body>
   <div class="app">
     <header class="header">
-      <h1 class="header__title">MRT Door Helper</h1>
+      <h1 class="header__title">Which MRT Door?</h1>
       <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
         <span class="theme-icon theme-icon--light">☀️</span>
         <span class="theme-icon theme-icon--dark">🌙</span>
@@ -581,17 +579,22 @@
       </div>
     </div>
 
-    <div class="stations">
-      <div class="section-label">Station</div>
-      <div class="station-scroll" id="stationScroll">
-        <div class="station-placeholder">Select line and direction</div>
+    <div class="main-split">
+      <div class="stations">
+        <div class="section-label">Station</div>
+        <div class="station-scroll" id="stationScroll">
+          <div class="station-placeholder">Select line and direction</div>
+        </div>
       </div>
-    </div>
 
-    <div class="results" id="results">
-      <div class="placeholder">
-        <div class="placeholder__icon">🚉</div>
-        <div class="placeholder__text">Tap line → direction → station</div>
+      <div class="results-panel">
+        <div class="section-label">Door</div>
+        <div class="results" id="results">
+          <div class="placeholder">
+            <div class="placeholder__icon">🚉</div>
+            <div class="placeholder__text">Tap line → direction → station</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -832,7 +835,6 @@
 
         const dirArray = [...dirs].sort();
         let html = dirArray.map(dir => `<button class="direction-pill" data-direction="${dir}">→ ${dir}</button>`).join('');
-        if (dirArray.length > 1) html += '<button class="swap-btn" id="swapBtn" title="Swap">⇄</button>';
         el.directionRow.innerHTML = html;
 
         if (dirArray.length === 1) selectDirection(dirArray[0]);
@@ -866,7 +868,7 @@
           el.results.innerHTML = `<div class="missing">
             <div class="missing__icon">📭</div>
             <div class="missing__title">No data yet</div>
-            <div class="missing__text">${state.station.name} → ${state.direction}</div>
+            <div class="missing__text">No results for this selection yet</div>
           </div>`;
           return;
         }
@@ -875,12 +877,7 @@
         const escalators = facilities.filter(f => f.type === 'escalator');
         const lifts = facilities.filter(f => f.type === 'lift');
 
-        let html = `<div class="result-header">
-          <span class="result-station">${state.station.name}</span>
-          <span class="result-meta">→ ${state.direction}</span>
-        </div>`;
-
-        html += '<div class="result-grid">';
+        let html = '<div class="result-grid">';
 
         // Escalator section
         html += renderDoorSection('Escalator', '🚶', escalators, true);
@@ -890,7 +887,7 @@
 
         // Transfers section (full width if present)
         if (transfers.length > 0) {
-          html += '<div class="result-section result-section--full">';
+          html += '<div class="result-section">';
           html += '<div class="result-section__title"><span class="result-section__icon">🔄</span>Transfers</div>';
 
           for (const t of transfers) {
@@ -992,14 +989,6 @@
         renderResults();
       }
 
-      function swapDirection() {
-        if (!state.line) return;
-        const dirs = [...indices.directionsByLine.get(state.line)].sort();
-        if (dirs.length !== 2) return;
-        const idx = dirs.indexOf(state.direction);
-        selectDirection(dirs[idx === 0 ? 1 : 0], true);
-      }
-
       function selectStation(id, name) {
         state.station = { id, name };
         const key = `${state.line}||${state.direction}||${id}`;
@@ -1021,9 +1010,7 @@
 
         el.directionRow.addEventListener('click', e => {
           const pill = e.target.closest('.direction-pill');
-          const swap = e.target.closest('.swap-btn');
-          if (swap) swapDirection();
-          else if (pill && !pill.disabled) selectDirection(pill.dataset.direction, true);
+          if (pill && !pill.disabled) selectDirection(pill.dataset.direction, true);
         });
 
         el.stationScroll.addEventListener('click', e => {
